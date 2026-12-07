@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confirm booking</title><link rel="stylesheet" href="style.css"></head><body>
+<header id="hdr"></header>
+<main><div class="grid">
+  <div class="card"><h2>Appointment summary</h2>
+    <div class="note" id="sum"></div>
+    <label>Reason for counseling (optional)</label><textarea id="reason" rows="4"></textarea>
+    <p class="err" id="err"></p>
+    <div class="row"><button class="out" onclick="history.back()">Back</button><button class="btn" onclick="confirmIt()">Confirm appointment</button></div>
+  </div>
+  <div class="card"><h2>Submit your physical form</h2>
+    <p>Bring your accomplished form to the Guidance Office within <b>2 hours</b> after confirming, or your slot is released to the next student on the waitlist.</p>
+    <div class="note"><b>Status:</b> Pending form submission</div>
+  </div>
+</div></main><div id="toast"></div>
+<script src="app.js"></script>
+<script>
+requireLogin(); header('book');
+const pick=JSON.parse(sessionStorage.getItem('pick')||'null'); if(!pick) location.href='book.html';
+const resched=sessionStorage.getItem('resched'), s=me();
+$('sum').innerHTML=`Date: ${dname(pick.day)}, December ${pick.day}, 2026<br>Time: ${fmt(pick.min)} - ${fmt(pick.min+60)}<br>Counselor: Caryl Encabo<br>Place: Guidance and Counseling Center`;
+async function confirmIt(){
+  try{
+    if(resched) await api('/reschedule',{id:s.id,ref:resched,day:pick.day,min:pick.min});
+    else await api('/book',{id:s.id,day:pick.day,min:pick.min,reason:$('reason').value});
+    sessionStorage.removeItem('resched'); sessionStorage.removeItem('pick'); location.href='appointments.html';
+  }catch(e){$('err').textContent=e.message;}
+}
+</script></body></html>

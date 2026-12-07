@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign Up</title><link rel="stylesheet" href="style.css"></head><body>
+<header id="hdr"></header>
+<main><div class="card center">
+  <img src="img/logo.png" alt="logo"><h2>Create Student Account</h2>
+  <label>Complete name</label><input id="name" placeholder="Last name, First name">
+  <label>ID number</label><input id="id" autocomplete="off">
+  <label>College</label>
+  <select id="college"><option value="">Select college</option><option value="CHS">CHS</option><option value="CCS">CCS</option></select>
+  <label>Course</label><input id="course">
+  <label>Password</label><input id="pw" type="password">
+  <label>Confirm password</label><input id="pw2" type="password">
+  <p class="err" id="err"></p>
+  <button class="btn full" onclick="signup()">Sign Up</button>
+  <p>Already have an account? <a href="login.html">Log in</a></p>
+</div></main>
+<script src="app.js"></script>
+<script>
+header();
+async function signup(){
+  const studentName=$('name').value.trim(), idNumber=$('id').value.trim(), college=$('college').value;
+  const course=$('course').value.trim(), password=$('pw').value;
+  if(password!==$('pw2').value) return $('err').textContent='Passwords do not match';
+  try{ await api('/signup',{name:studentName,id:idNumber,college,course,password}); alert('Account created! You can now log in.'); location.href='login.html'; }
+  catch(e){ $('err').textContent=e.message; }
+}
+</script></body></html>

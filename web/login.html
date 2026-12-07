@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Student Log In</title><link rel="stylesheet" href="style.css"></head><body>
+<header id="hdr"></header>
+<main><div class="card center">
+  <img src="img/logo.png" alt="logo"><h2>Student Log In</h2>
+  <p>Log in to view counseling schedules and book an appointment.</p>
+  <label>ID number</label><input id="id" autocomplete="off">
+  <label>Password</label><input id="pw" type="password">
+  <div class="row"><label><input type="checkbox" onclick="pw.type=this.checked?'text':'password'">Show password</label></div>
+  <p class="err" id="err"></p>
+  <button class="btn full" onclick="login()">Log In</button>
+  <p>No account yet? <a href="signup.html">Sign up</a></p>
+</div></main>
+<script src="app.js"></script>
+<script>
+header();
+async function login(){
+  try{ const s=await api('/login',{id:id.value,password:pw.value}); sessionStorage.setItem('student',JSON.stringify(s)); location.href='book.html'; }
+  catch(e){ $('err').textContent=e.message; }
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+</script></body></html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Select a time</title><link rel="stylesheet" href="style.css"></head><body>
+<header id="hdr"></header>
+<main>
+  <h2 id="title">Select an appointment time</h2><small>Guidance Counselor: Caryl Encabo</small><br><br>
+  <div class="grid"><div class="card"><b>December 2026</b><div class="cal" id="cal" style="margin-top:10px"></div></div><div class="card" id="right"></div></div>
+</main><div id="toast"></div>
+<script src="app.js"></script>
+<script>
+requireLogin(); header('book');
+const resched=sessionStorage.getItem('resched');
+if(resched) $('title').textContent='Reschedule '+resched+': select a new time';
+let days=[],day=null,min=null,slots=[];
+(async()=>{days=await api('/days');draw();})();
+async function pick(d){
+  day=d;min=null;
+  if(!days.includes(d)){slots=[];draw();return;}
+  slots=await api('/slots',{day:d,id:me().id});draw();
+}
+function draw(){
+  let c='SMTWTFS'.split('').map(x=>`<b>${x}</b>`).join('')+'<i></i><i></i>';
+  for(let d=1;d<=31;d++){const av=days.includes(d);c+=`<button type="button" class="d ${av?'av':'na'} ${day===d?'sel':''}" onclick="pick(${d})" aria-label="December ${d}${av?', available':', not available'}" aria-pressed="${day===d}">${d}</button>`;}
+  $('cal').innerHTML=c;
+  if(!day){$('right').innerHTML='<p>Select an available day on the calendar.</p>';return;}
+  if(!days.includes(day)){$('right').innerHTML=`<h2>${dname(day)}, December ${day}</h2><div class="note" role="status">Not available for appointments. Please choose another date.</div>`;return;}
+  $('right').innerHTML=`<h2>${dname(day)}, December ${day}</h2><small>Available times</small>`+
+  slots.map(s=>s.state==='free'?`<button class="slot ${min===s.min?'sel':''}" onclick="min=${s.min};draw()">${fmt(s.min)}${min===s.min?' (selected)':''}</button>`
+    :s.state==='mine'?`<button class="slot tk" disabled>${fmt(s.min)} (your booking)</button>`
+    :`<button class="slot tk" onclick="wait(${s.min})">${fmt(s.min)} · taken, join waitlist</button>`).join('')+
+  `<div class="note">Location: Office of the Guidance and Counseling Center, MSU-IIT, Andres Bonifacio Ave. Iligan City</div>
+  <div style="text-align:right"><button class="btn" onclick="next()">Continue</button></div>`;
+}
+async function wait(m){try{const r=await api('/waitlist',{id:me().id,day,min:m});toast('Added to waitlist, position '+r.position);}catch(e){toast(e.message);}}
+function next(){if(min===null)return toast('Please pick a time');sessionStorage.setItem('pick',JSON.stringify({day,min}));location.href='confirm.html';}
+</script></body></html>

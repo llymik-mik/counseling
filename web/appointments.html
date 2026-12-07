@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My Appointments</title><link rel="stylesheet" href="style.css"></head><body>
+<header id="hdr"></header>
+<main><div class="grid side">
+  <div>
+    <div class="card"><b>My Profile</b><p id="prof"></p></div>
+    <a href="book.html" class="btn full" style="display:block;text-align:center;text-decoration:none" onclick="sessionStorage.removeItem('resched')">+ Book new appointment</a>
+    <div class="note">Reminder: submit your physical form within the interval shown, or the slot is released.</div>
+  </div>
+  <div>
+    <div class="row"><h2>My Appointments</h2><button class="out" id="inspectorToggle" type="button" aria-controls="insp" aria-expanded="false" onclick="toggleInspector()">Show DSA Inspector</button></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="card"><input id="sr" placeholder="Search by reference no., e.g. APPT-0002" onchange="search()" style="margin:0"></div>
+    <div id="list"></div><div id="detail"></div>
+    <div class="card" id="insp" hidden></div>
+  </div>
+</div></main><div id="toast"></div>
+<script src="app.js"></script>
+<script>
+requireLogin(); header('mine');
+const s=me(); let tab='Upcoming', sort='asc', count=0, inspectorVisible=false;
+$('prof').innerHTML=`Name: ${escapeHtml(displayStudentName(s))}<br>ID No.: ${escapeHtml(s.id)}<br>College: ${escapeHtml(s.college)}<br>Program: ${escapeHtml(s.course)}`;
+function toggleInspector(){
+  inspectorVisible=!inspectorVisible;
+  $('insp').hidden=!inspectorVisible;
+  $('inspectorToggle').textContent=inspectorVisible?'Hide DSA Inspector':'Show DSA Inspector';
+  $('inspectorToggle').setAttribute('aria-expanded',String(inspectorVisible));
+  if(inspectorVisible) inspect();
+}
+async function load(){
+  const l=await api('/list',{id:s.id,tab,sort}); if(tab==='Upcoming')count=l.length;
+  $('tabs').innerHTML=['Upcoming','Past','Cancelled'].map(t=>`<button class="out ${tab===t?'on':''}" onclick="tab='${t}';load()">${t}${t==='Upcoming'?` (${count})`:''}</button>`).join('')+
+    `<button class="out" onclick="sort=sort==='asc'?'desc':'asc';load()">Sort: ${sort==='asc'?'earliest ↑':'latest ↓'}</button><button class="out" onclick="undo()">Undo</button>`;
+  $('list').innerHTML=l.map(a=>`<div class="card ap"><div class="dt">DEC<br><span style="font-size:22px">${a.day}</span></div>
+    <div class="i"><b>${dname(a.day).slice(0,3)}, ${fmt(a.min)} | Counseling (60 min)</b><br><small>${a.ref} · Caryl Encabo | Guidance and Counseling Center</small><br>
+    <b>${tab==='Cancelled'?'Cancelled ('+a.why+')':a.status}</b><br>
+    ${tab==='Cancelled'?'':a.status==='Pending form'?`<small>Submit within <span class="cd" data-d="${a.deadline}">${cd(a.deadline-Date.now())}</span> left</small>`:'<small>Form received by the office</small>'}</div>
+    ${tab==='Upcoming'?`<div class="act"><button class="out" onclick="view('${a.ref}')">View</button><button class="out" onclick="resch('${a.ref}')">Reschedule</button><button class="out" onclick="cancel('${a.ref}')">Cancel</button></div>`:''}</div>`).join('')||
+    `<div class="note" style="text-align:center">[No ${tab.toLowerCase()} appointments. Book one from the calendar.]</div>`;
+  inspect();
+}
+async function inspect(){
+  if(!inspectorVisible) return;
+  const r=await api('/inspect',{id:s.id});
+  const chain=r.list.map(a=>`<span>${escapeHtml(a.ref)} · ${escapeHtml(a.name)} (Dec ${a.day})</span>`).join(' → ')||'∅';
+  $('insp').innerHTML=`<h2 style="font-size:15px">DSA Inspector (live)</h2>
+  <p><b>Linked List</b> (appointments): <span class="chain">HEAD → ${chain} → NULL</span></p>
+  <p><b>Queue</b> (waitlists, front first): <code>${r.queues.join(' | ')||'empty'}</code></p>
+  <p><b>Stack</b> (your undo history, top first): <code>${r.stack.join(' | ')||'empty'}</code></p>
+  <p><b>Last algorithm:</b> <code>${r.algo}</code></p>`;
+}
+async function view(ref){
+  const a=await api('/search',{id:s.id,ref});
+  $('detail').innerHTML=`<div class="card"><b>${a.ref}</b> — ${dname(a.day)}, Dec ${a.day}, ${fmt(a.min)}<br>Reason: ${a.reason||'—'}<br>Status: ${a.status}<br><br>
+  ${a.status==='Pending form'?`<button class="btn" onclick="act('/received','${ref}')">Office: mark form received (demo)</button> <button class="out" onclick="act('/expire','${ref}')">Simulate deadline passed (demo)</button> `:''}<button class="out" onclick="$('detail').innerHTML=''">Close</button></div>`;
+  inspect();
+}
+async function act(p,ref){try{await api(p,{id:s.id,ref});$('detail').innerHTML='';await load();}catch(e){toast(e.message);}}
+async function cancel(ref){await act('/cancel',ref);}
+function resch(ref){sessionStorage.setItem('resched',ref);location.href='book.html';}
+async function undo(){try{const r=await api('/undo',{id:s.id});toast('Undid: '+r.type);load();}catch(e){toast(e.message);}}
+async function search(){try{await view($('sr').value);}catch(e){toast(e.message);}}
+setInterval(()=>{let hit=false;document.querySelectorAll('.cd').forEach(e=>{const ms=+e.dataset.d-Date.now();e.textContent=cd(ms);if(ms<=0)hit=true;});if(hit)load();},1000);
+load();
+</script></body></html>
